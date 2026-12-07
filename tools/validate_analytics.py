@@ -6,8 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "_site"
 BEACON = "https://static.cloudflareinsights.com/beacon.min.js"
-GOOGLE = "https://www.googletagmanager.com/gtag/js?id=G-RPTB8H6JGP"
-GA_CONFIG = "gtag('config', 'G-RPTB8H6JGP')"
+GOOGLE = "https://www.googletagmanager.com/gtag/js?id=G-NVYJLD70G8"
+GA_CONFIG = "gtag('config', 'G-NVYJLD70G8')"
 
 
 def main() -> int:

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1] / "_site"
-MEASUREMENT_ID = "G-RPTB8H6JGP"
+MEASUREMENT_ID = "G-NVYJLD70G8"
 GTAG_URL = "https://www.googletagmanager.com/gtag/js"
 SNIPPET = f"""<!-- Google Analytics 4 -->
 <script async src="{GTAG_URL}?id={MEASUREMENT_ID}"></script>
