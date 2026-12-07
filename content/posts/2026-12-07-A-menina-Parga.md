@@ -1,5 +1,5 @@
 +++
-title = "A-menina-Parga"
+title = "A menina Parga"
 date = "2026-12-07"
 pinned = false
 category = "PoetasAfins"
@@ -25,8 +25,8 @@ e beijar loucamente o motorista
 yo, que tantos hombres he sido, no he sido nunca
 aquel en cuyo abrazo desfallecía a menina Parga
 
-pau é destino
-base de sutentacao
+pau eh destino
+base de sustentacao
 
 trabalharia aos sabados para comprar lhe uma mansao na peninsula
 
