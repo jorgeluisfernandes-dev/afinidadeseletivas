@@ -128,6 +128,7 @@ class Post:
     body_md: str
     slug: str
     relpath: PurePosixPath
+    study: dict | None = None
 
     @property
     def url(self) -> str:
@@ -190,7 +191,10 @@ def parse_post(path: Path) -> Post:
         summary = plain[:300].rstrip() + ("…" if len(plain) > 300 else "")
 
     rel = PurePosixPath("archive") / f"{d.year:04d}" / f"{d.month:02d}" / f"{d.day:02d}" / f"{slug}.html"
-    return Post(path, title, d, category, tags, kind, summary, body, slug, rel)
+    study = meta.get("study")
+    if study is not None and (not isinstance(study, dict) or kind != "prose"):
+        raise ValueError(f"{path}: [study] exige kind = prose")
+    return Post(path, title, d, category, tags, kind, summary, body, slug, rel, study)
 
 
 def load_posts() -> list[Post]:
@@ -262,6 +266,102 @@ def relroot_for_post() -> str:
     return "../../../../"
 
 
+def decorate_study(soup: BeautifulSoup, article: Tag, study: dict) -> None:
+    """Apresentação opcional para diálogos de estudo, sem mudar textos comuns."""
+    soup.body["class"].append("study-post")
+    article["class"].append("study-body")
+    headings = list(article.find_all("h2", recursive=False))
+    used = {str(node["id"]) for node in soup.find_all(id=True)}
+    for heading in headings:
+        anchor = "estudo-" + slugify(heading.get_text(" ", strip=True))
+        unique, count = anchor, 2
+        while unique in used:
+            unique = f"{anchor}-{count}"
+            count += 1
+        if not heading.has_attr("id"):
+            heading["id"] = unique
+            used.add(unique)
+
+    # Segmentação visual: os marcadores continuam no texto, com seu conteúdo
+    # original, e subtítulos internos permanecem dentro da fala correspondente.
+    turns = {"Você:": ("human", "Interlocutor humano"), "Assistente:": ("assistant", "Assistente (IA)")}
+    current = None
+    for node in list(article.contents):
+        if isinstance(node, Tag) and node.name in {"h2", "hr"}:
+            current = None
+            continue
+        if isinstance(node, Tag) and node.name == "p" and node.get_text(strip=True) in turns:
+            role, label = turns[node.get_text(strip=True)]
+            current = soup.new_tag("div", attrs={"class": f"study-turn study-{role}"})
+            node.insert_before(current)
+            node["class"] = ["study-speaker"]
+            node.clear()
+            node.string = label
+            current.append(node.extract())
+        elif current is not None:
+            current.append(node.extract())
+
+    intro = soup.new_tag("header", attrs={"class": "study-intro"})
+    subtitle = str(study.get("subtitle", "")).strip()
+    if subtitle:
+        title = soup.new_tag("p", attrs={"class": "study-subtitle"})
+        title.string = subtitle
+        intro.append(title)
+    meta = soup.new_tag("p", attrs={"class": "study-meta"})
+    meta.string = " · ".join(
+        [k for k in ["Caderno de estudos", str(study.get("status", "")).strip(),
+                     str(study.get("reading_time", "")).strip()] if k]
+    )
+    intro.append(meta)
+    if headings:
+        nav = soup.new_tag("nav", attrs={"class": "study-toc", "aria-label": "Sumário do estudo"})
+        label = soup.new_tag("h2")
+        label.string = "Percurso do diálogo"
+        nav.append(label)
+        items = soup.new_tag("ul")
+        for heading in headings:
+            item = soup.new_tag("li")
+            link = soup.new_tag("a", href="#" + heading["id"])
+            link.string = heading.get_text(" ", strip=True)
+            item.append(link)
+            items.append(item)
+        nav.append(items)
+        intro.append(nav)
+    themes = study.get("themes", [])
+    concepts = study.get("key_concepts", [])
+    if themes or concepts:
+        details = soup.new_tag("details", attrs={"class": "study-concepts"})
+        label = soup.new_tag("summary")
+        label.string = "Mapa temático e conceitos-chave"
+        details.append(label)
+        for theme in themes:
+            if not isinstance(theme, dict) or not theme.get("cluster"):
+                continue
+            group = soup.new_tag("div", attrs={"class": "study-theme"})
+            heading = soup.new_tag("h3")
+            heading.string = str(theme["cluster"])
+            group.append(heading)
+            items = soup.new_tag("ul")
+            for value in theme.get("topics", []):
+                item = soup.new_tag("li")
+                item.string = str(value)
+                items.append(item)
+            group.append(items)
+            details.append(group)
+        if concepts:
+            label = soup.new_tag("h3")
+            label.string = "Conceitos-chave"
+            details.append(label)
+            items = soup.new_tag("ul", attrs={"class": "study-keywords"})
+            for value in concepts:
+                item = soup.new_tag("li")
+                item.string = str(value)
+                items.append(item)
+            details.append(items)
+        intro.append(details)
+    article.insert(0, intro)
+
+
 def make_post_page(post: Post) -> None:
     template_rel = "archive/2007/05/06/o-salto.html" if post.kind == "poetry" else "archive/2007/10/16/orion.html"
     template = OUT / template_rel
@@ -294,6 +394,8 @@ def make_post_page(post: Post) -> None:
     article.clear()
     for node in html_fragment(render_body(post)):
         article.append(node)
+    if post.study is not None:
+        decorate_study(soup, article, post.study)
 
     posted = soup.select_one(".posted")
     posted.clear()
@@ -825,3 +927,4 @@ if __name__ == "__main__":
     except Exception as exc:
         print(f"ERRO: {exc}", file=sys.stderr)
         raise
+
