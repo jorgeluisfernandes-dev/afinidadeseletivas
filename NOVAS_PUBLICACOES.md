@@ -39,6 +39,31 @@ As categorias aceitas são (use as formas padronizadas **Projetos** e **Ensaios*
 
 `kind` pode ser `prose` ou `poetry`.
 
+## Caderno de estudos
+
+Para um diálogo, use a categoria **Ensaios**, `kind = "prose"`, uma tag
+como `caderno de estudos` e uma tabela TOML opcional no cabeçalho:
+
+~~~toml
+[study]
+subtitle = "Um diálogo de estudo"
+status = "Em andamento"
+reading_time = "Tempo estimado de estudo: 90 min"
+key_concepts = ["cognição", "linguagem"]
+
+[[study.themes]]
+cluster = "Cognição e linguagem"
+topics = ["compressão com perdas", "consciência corporificada"]
+~~~
+
+O sumário é gerado a partir dos títulos Markdown de nível 2 (`##`).
+Use os marcadores isolados `**Você:**` e `**Assistente:**` para distinguir
+as falas. Referências, correções e perguntas abertas podem ser seções do
+próprio texto. A tabela `study` modifica somente a apresentação do post;
+o estado de estudo não impede a publicação. Revise direitos de citação e
+dados pessoais antes de acrescentar o arquivo à branch principal.
+
+
 ## Coleções de poetas
 
 Cada poeta pode ter uma coleção própria no formato `Afins_Nome do Poeta`. O índice público fica em `autores/index.html` e reúne as coleções disponíveis. Os poemas novos ficam em arquivos Markdown independentes dentro de `content/posts/`; o nome do autor também integra o `slug`, evitando colisões entre poemas homônimos. A antiga categoria `Poemas da Cabra` é mantida apenas como endereço histórico de entrada para a coleção de João Cabral.
@@ -46,3 +71,4 @@ Cada poeta pode ter uma coleção própria no formato `Afins_Nome do Poeta`. O �
 Para criar uma categoria de outro poeta, acrescente seu nome e diretório ao dicionário `AFINS_AUTHOR_SLUGS`, em `tools/build_site.py`, e use essa categoria no cabeçalho dos poemas.
 
 O workflow monta e valida o site em pull requests. A publicação no GitHub Pages ocorre somente depois que as alterações chegam à branch `main`.
+
